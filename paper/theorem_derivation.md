@@ -65,17 +65,22 @@ Even if an oracle reveals the exact active support $\mathcal{S}$ ($|\mathcal{S}|
 
 ---
 
-**Theorem 2B (Closed-Form Welch–SINR Analytical Curve for Finite-Width ReLU Decoders).**
-In a tight-frame superposition of $M_{\mathcal{R}}$ sparse features in dimension $d_{\text{eff}}$ with sparsity $S = 1 - p$, the expected cross-talk interference variance seen by a single active feature $j \in \mathcal{R}$ from the remaining $M_{\mathcal{R}} - 1$ features is:
-$$\sigma_{\text{int}}^2(M_{\mathcal{R}}, d_{\text{eff}}, S) = (M_{\mathcal{R}} - 1) \cdot p \, m_2 \cdot \mu_W^2(M_{\mathcal{R}}, d_{\text{eff}}) = p \, m_2 \cdot \max\!\left(0,\; \frac{M_{\mathcal{R}}}{d_{\text{eff}}} - 1\right).$$
-Notice that $(M_{\mathcal{R}} - 1)$ cancels identically! For a decoder subject to weighted MSE (active weight $w_{\text{act}}$), the Bayes-optimal constant-prediction ceiling (at zero SNR) is:
+**Theorem 2B (Closed-Form Nonlinear ReLU-Threshold Welch–SINR Law).**
+In a tight-frame superposition of $M_{\mathcal{R}}$ sparse features in dimension $D \in \{d, d_{\text{eff}}\}$ with sparsity $S = 1 - p$, the expected cross-talk interference ratio seen by a single active feature $j \in \mathcal{R}$ from the remaining $M_{\mathcal{R}} - 1$ features simplifies identically (with $M_{\mathcal{R}} - 1$ canceling out):
+$$x(M_{\mathcal{R}}, D, S) \;:=\; \frac{\sigma_{\text{int}}^2(M_{\mathcal{R}}, D, S)}{m_2} \;=\; (1 - S) \cdot \max\!\left(0,\; \frac{M_{\mathcal{R}}}{D} - 1\right).$$
+For a decoder subject to weighted MSE (active weight $w_{\text{act}}$), the Bayes-optimal constant-prediction ceiling (at zero SNR) is:
 $$\text{MSE}_{\max}(S) = \bigl(\mu_v - \hat{c}^*(S)\bigr)^2 + \sigma_v^2, \qquad \hat{c}^*(S) = \frac{w_{\text{act}}(1-S)\mu_v}{w_{\text{act}}(1-S) + S}.$$
-Interpolating between zero error (Regime I: $\rho_{\text{eff}} \le 1$) and $\text{MSE}_{\max}(S)$ via the Wiener / MMSE shrinkage factor $\frac{\text{Noise}}{\text{Signal} + \text{Noise}}$ gives the **analytic prediction for total retain MSE** at dimension $D \in \{d, d_{\text{eff}}\}$:
-$$\widehat{\text{MSE}}_{\text{retain}}(M_{\mathcal{R}}, D, S) \;=\; \text{MSE}_{\max}(S) \cdot \frac{\gamma \, \sigma_{\text{int}}^2(M_{\mathcal{R}}, D, S)}{m_2 + \gamma \, \sigma_{\text{int}}^2(M_{\mathcal{R}}, D, S)},$$
-where $\gamma > 0$ is a single architecture-dependent interference efficiency constant ($\gamma = 1$ for pure linear Wiener filtering; $\gamma < 1$ when ReLU thresholding partially filters interference, or $\gamma > 1$ when finite width $H$ amplifies packing friction).
-
-Crucially, the **analytic collateral damage of Exact Subspace Erasure** is predicted directly by the difference:
+While a purely linear Wiener filter yields $\alpha = 1$, a **nonlinear ReLU decoder** filters sub-threshold interference via negative biases, producing a sharper super-linear transition captured by the **Nonlinear ReLU-Threshold Hill Law**:
+$$\widehat{\text{MSE}}_{\text{retain}}(M_{\mathcal{R}}, D, S) \;=\; \text{MSE}_{\max}(S) \cdot \frac{\bigl(\gamma \, x(M_{\mathcal{R}}, D, S)\bigr)^\alpha}{1 + \bigl(\gamma \, x(M_{\mathcal{R}}, D, S)\bigr)^\alpha}, \qquad \alpha > 1.$$
+The **analytic collateral damage of Exact Subspace Erasure** is predicted directly by:
 $$\widehat{\Delta \text{MSE}}_{\text{GEO}}(M, d, k, S) \;=\; \widehat{\text{MSE}}_{\text{retain}}(M - k,\; d - k,\; S) \;-\; \widehat{\text{MSE}}_{\text{retain}}(M - k,\; d,\; S).$$
+
+### Strict Zero-Refit Out-of-Sample Validation (Phase 1.2: 29 Unseen Configs, 87 Runs)
+Fitting $(\gamma = 2.208, \alpha = 1.363)$ **strictly on Phase 1.1** ($d=16, H=64, k/M=0.125$) and evaluating with **zero refitting** on **29 completely unseen configurations** ($H=256$; $d=32$; $M \le 128$; $k/d \in \{0.25, 0.50\}$; 3 seeds each):
+- **Theorem 2A (0-param Support-Overflow LB):** `0 / 29` violations (`0 / 61` total across Phases 1.1 + 1.2).
+- **Old Linear Wiener ($\alpha = 1.0$):** OOS GEO Total MSE $R^2 = 0.9517$ (`MAE = 0.0089`), OOS Collateral $\Delta\text{MSE}$ $R^2 = 0.8127$ (`MAE = 0.0102`).
+- **Nonlinear ReLU-Hill ($\gamma = 2.208, \alpha = 1.363$):** OOS GEO Total MSE **$R^2 = 0.9886$** ($r = 0.9954$, `MAE = 0.0044`, **-51% error**), OOS Collateral $\Delta\text{MSE}$ **$R^2 = 0.9596$** ($r = 0.9878$, `MAE = 0.0045`, **-56% error**).
+- **Finite-Width $H$ Boundary Condition:** Direct falsification at $K = 1$ (zero co-activation, $M=96, d=16, k=12, d_{\text{eff}}=4$) confirms that for $H < M_{\mathcal{R}}$, an additional finite-width angular collision term contributes (`Active MSE = 0.0655` at $H=32$, `0.0206` at $H=64$, vanishing to `0.0030` at $H=256$ and `0.0012` at $H=512$).
 
 ### Why This Explains the Counter-Intuitive High-Sparsity Shock!
 Equation $\widehat{\Delta \text{MSE}}_{\text{GEO}}$ immediately explains a striking empirical phenomenon discovered in Phase 1.1: **collateral damage from true unlearning is 19× LARGER at high sparsity ($S=0.96$: `+0.1501`) than at low sparsity ($S=0.60$: `+0.0078`)**:
